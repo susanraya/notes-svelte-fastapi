@@ -1,0 +1,83 @@
+import { render, screen, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import Note from "./Note.svelte";
+import { getNote, listNotes, setLastOpenedId } from "../lib/notes";
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe("Note", () => {
+  it("[AC-001] opens an empty, editable note ready for plain text when none is open", async () => {
+    render(Note);
+    await tick();
+
+    expect(screen.getByText("Nothing open, and nothing stored")).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    expect(textarea).toBeInTheDocument();
+    expect(textarea.value).toBe("");
+
+    const created = listNotes();
+    expect(created).toHaveLength(1);
+    expect(created[0].content).toBe("");
+  });
+
+  it("[AC-001] opens an empty, editable note from the New note button when a note is already open", async () => {
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("New note"));
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("");
+    expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-003] stores only plain text, stripping any markup typed or pasted in", async () => {
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+
+    await fireEvent.input(textarea, { target: { value: "<b>bold idea</b>\n<img src=x>" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    const saved = getNote(id);
+    expect(saved?.content).toBe("bold idea\n");
+    expect(saved?.content).not.toContain("<b>");
+    expect(saved?.content).not.toContain("<img");
+  });
+
+  it("[AC-001] opens the last-opened note already filled in when one exists", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "remember the milk" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    setLastOpenedId(id);
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("remember the milk").length).toBeGreaterThan(0);
+  });
+});

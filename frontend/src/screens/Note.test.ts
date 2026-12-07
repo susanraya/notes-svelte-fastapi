@@ -80,4 +80,95 @@ describe("Note", () => {
 
     expect(screen.getAllByDisplayValue("remember the milk").length).toBeGreaterThan(0);
   });
+
+  it("[AC-004] saves text changes automatically, with no save button to press", async () => {
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    expect(screen.queryByText("Save", { selector: "button" })).not.toBeInTheDocument();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+
+    await fireEvent.input(textarea, { target: { value: "walk the dog" } });
+    await tick();
+
+    expect(getNote(id)?.content).toBe("");
+
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    expect(getNote(id)?.content).toBe("walk the dog");
+  });
+
+  it("[AC-005] keeps the edited content present after closing and reopening the note", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "buy groceries" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    await fireEvent.click(screen.getByText("All notes"));
+    await tick();
+
+    setLastOpenedId(id);
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("buy groceries").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-005] keeps the edited content present after reloading the app", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "call the dentist" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    expect(getNote(id)?.content).toBe("call the dentist");
+
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("call the dentist").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-006] updates the note's most-recently-edited timestamp when the auto-save occurs", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const before = getNote(id)?.updated_at;
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await fireEvent.input(textarea, { target: { value: "pick up dry cleaning" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    const after = getNote(id)?.updated_at;
+    expect(after).toBeTruthy();
+    expect(after).not.toBe(before);
+    expect(new Date(after as string).getTime()).toBeGreaterThan(
+      new Date(before as string).getTime(),
+    );
+  });
 });

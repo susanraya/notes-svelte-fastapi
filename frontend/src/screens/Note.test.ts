@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import Note from "./Note.svelte";
-import { getNote, listNotes, setLastOpenedId } from "../lib/notes/storage";
+import { createNote, getNote, listNotes, saveNote, setLastOpenedId } from "../lib/notes/storage";
 
 beforeEach(() => {
   localStorage.clear();
@@ -212,5 +212,28 @@ describe("Note", () => {
     expect(raw).toBeTruthy();
     const stored = JSON.parse(raw as string) as Array<{ id: string; content: string }>;
     expect(stored.find((n) => n.id === id)?.content).toBe("on this device only");
+  });
+
+  it("[AC-014] a selected note's full content opens in an editable view", async () => {
+    const note = createNote();
+    saveNote(note.id, "Line one\nLine two\nLine three");
+    setLastOpenedId(note.id);
+
+    render(Note);
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("Line one\nLine two\nLine three");
+    expect(textarea).not.toHaveAttribute("readonly");
+    expect(textarea).not.toBeDisabled();
+
+    await fireEvent.input(textarea, {
+      target: { value: "Line one\nLine two\nLine three, edited" },
+    });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    expect(getNote(note.id)?.content).toBe("Line one\nLine two\nLine three, edited");
   });
 });

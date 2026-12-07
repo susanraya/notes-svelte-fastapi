@@ -3,8 +3,10 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import Notes from "./Notes.svelte";
+import Note from "./Note.svelte";
 import { getLastOpenedId, getNote, listNotes, saveNote } from "../lib/notes/storage";
 import { previewOf, titleOf } from "../lib/notes";
+import { location } from "../lib/router.svelte";
 
 beforeEach(() => {
   localStorage.clear();
@@ -341,6 +343,58 @@ describe("Notes", () => {
       await tick();
 
       expect(within(container).getByRole("button", { name: "Untitled note" })).toBeInTheDocument();
+    });
+  });
+
+  describe("opening a note from the list", () => {
+    it("[AC-014] selecting a note from the list navigates to the Note screen", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Full note content\nSecond line of the note");
+
+      const { container } = render(Notes);
+      await tick();
+
+      await fireEvent.click(within(container).getByRole("button", { name: "Full note content" }));
+      await tick();
+
+      expect(location.path).toBe("/note");
+      expect(getLastOpenedId()).toBe(id);
+    });
+
+    it("[AC-014] the selected note's full content opens in an editable view", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Full note content\nSecond line of the note");
+
+      const { container } = render(Notes);
+      await tick();
+
+      await fireEvent.click(within(container).getByRole("button", { name: "Full note content" }));
+      await tick();
+
+      render(Note);
+      await tick();
+
+      const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+      expect(textarea.value).toBe("Full note content\nSecond line of the note");
+
+      await fireEvent.input(textarea, {
+        target: { value: "Full note content\nSecond line of the note, edited" },
+      });
+      await tick();
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      await tick();
+
+      expect(getNote(id)?.content).toBe("Full note content\nSecond line of the note, edited");
     });
   });
 });

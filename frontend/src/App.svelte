@@ -39,19 +39,30 @@
 {#if current?.bare}
   <current.component />
 {:else if current}
-  <div class="flex min-h-screen">
+  <div class="flex min-h-screen flex-col lg:flex-row">
     <aside
-      class="w-56 shrink-0 border-r p-4"
+      class="w-full shrink-0 border-b p-3 lg:w-56 lg:border-b-0 lg:border-r lg:p-4"
       style="background-color: var(--brand-surface); border-color: var(--brand-border)"
     >
-      <p class="mb-4 px-3 text-sm font-semibold" style="font-family: var(--brand-font-heading)">
+      <p
+        class="mb-2 px-3 text-sm font-semibold lg:mb-4"
+        style="font-family: var(--brand-font-heading)"
+      >
         notes svelte fastapi
       </p>
-      <nav aria-label="App menu" class="flex flex-col gap-1">
-        <a href="/notes" class={linkClass("/notes")} onclick={(event) => follow(event, "/notes")}>
+      <nav aria-label="App menu" class="flex flex-row gap-1 overflow-x-auto lg:flex-col">
+        <a
+          href="/notes"
+          class={linkClass("/notes") + " min-h-[44px] shrink-0"}
+          onclick={(event) => follow(event, "/notes")}
+        >
           Notes
         </a>
-        <a href="/note" class={linkClass("/note")} onclick={(event) => follow(event, "/note")}>
+        <a
+          href="/note"
+          class={linkClass("/note") + " min-h-[44px] shrink-0"}
+          onclick={(event) => follow(event, "/note")}
+        >
           Note
         </a>
       </nav>

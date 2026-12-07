@@ -397,4 +397,94 @@ describe("Notes", () => {
       expect(getNote(id)?.content).toBe("Full note content\nSecond line of the note, edited");
     });
   });
+
+  describe("deleting a note", () => {
+    it("[AC-017] asks for confirmation before deleting, and does not remove the note until confirmed", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "a note I no longer want");
+
+      const { container } = render(Notes);
+      await tick();
+
+      await fireEvent.click(within(container).getByLabelText("Select a note I no longer want"));
+      await tick();
+      await fireEvent.click(within(container).getByText("Delete"));
+      await tick();
+
+      expect(
+        within(container).getByText(
+          "Delete 1 note? There is no backup, export or import, so this cannot be undone.",
+        ),
+      ).toBeInTheDocument();
+      expect(listNotes().some((n) => n.id === id)).toBe(true);
+
+      await fireEvent.click(within(container).getByText("Keep notes"));
+      await tick();
+
+      expect(listNotes().some((n) => n.id === id)).toBe(true);
+      expect(
+        within(container).queryByText(
+          "Delete 1 note? There is no backup, export or import, so this cannot be undone.",
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    it("[AC-015] removes the note from the list and from local storage once deletion is confirmed", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "a note to remove");
+
+      const { container } = render(Notes);
+      await tick();
+
+      await fireEvent.click(within(container).getByLabelText("Select a note to remove"));
+      await tick();
+      await fireEvent.click(within(container).getByText("Delete"));
+      await tick();
+      await fireEvent.click(within(container).getByText("Delete permanently"));
+      await tick();
+
+      expect(within(container).queryByText("a note to remove")).not.toBeInTheDocument();
+      expect(getNote(id)).toBeUndefined();
+      expect(listNotes()).toHaveLength(0);
+    });
+
+    it("[AC-016] the deleted note does not reappear after the app is reloaded", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "a note that will not come back");
+
+      const { container } = render(Notes);
+      await tick();
+
+      await fireEvent.click(
+        within(container).getByLabelText("Select a note that will not come back"),
+      );
+      await tick();
+      await fireEvent.click(within(container).getByText("Delete"));
+      await tick();
+      await fireEvent.click(within(container).getByText("Delete permanently"));
+      await tick();
+
+      // Simulate reloading the app: a fresh render reading local storage from scratch.
+      render(Notes);
+      await tick();
+
+      expect(screen.queryByText("a note that will not come back")).not.toBeInTheDocument();
+      expect(getNote(id)).toBeUndefined();
+    });
+  });
 });

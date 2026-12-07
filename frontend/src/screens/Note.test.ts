@@ -236,4 +236,70 @@ describe("Note", () => {
 
     expect(getNote(note.id)?.content).toBe("Line one\nLine two\nLine three, edited");
   });
+
+  it("[AC-017] asks for confirmation before deleting a note, and does not remove it until confirmed", async () => {
+    const note = createNote();
+    saveNote(note.id, "a note I no longer want");
+    setLastOpenedId(note.id);
+
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("Delete note"));
+    await tick();
+
+    expect(
+      screen.getByText(
+        'Delete "a note I no longer want" from this browser? There is no backup, so it is gone for good.',
+      ),
+    ).toBeInTheDocument();
+    expect(getNote(note.id)).toBeTruthy();
+
+    await fireEvent.click(screen.getByText("Keep the note"));
+    await tick();
+
+    expect(getNote(note.id)).toBeTruthy();
+    expect(
+      screen.queryByText(
+        'Delete "a note I no longer want" from this browser? There is no backup, so it is gone for good.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("[AC-015] removes the note from the list and from local storage once deletion is confirmed", async () => {
+    const note = createNote();
+    saveNote(note.id, "gone for good");
+    setLastOpenedId(note.id);
+
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("Delete note"));
+    await tick();
+    await fireEvent.click(screen.getByText("Delete permanently"));
+    await tick();
+
+    expect(getNote(note.id)).toBeUndefined();
+    expect(listNotes().some((n) => n.id === note.id)).toBe(false);
+  });
+
+  it("[AC-016] the deleted note does not reappear after the app is reloaded", async () => {
+    const note = createNote();
+    saveNote(note.id, "will not come back");
+    setLastOpenedId(note.id);
+
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Delete note"));
+    await tick();
+    await fireEvent.click(screen.getByText("Delete permanently"));
+    await tick();
+
+    // Simulate reloading the app: a fresh mount reading local storage from scratch.
+    render(Note);
+    await tick();
+
+    expect(screen.queryByDisplayValue("will not come back")).not.toBeInTheDocument();
+    expect(getNote(note.id)).toBeUndefined();
+  });
 });

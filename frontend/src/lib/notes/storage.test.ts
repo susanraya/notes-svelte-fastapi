@@ -58,6 +58,39 @@ describe("notes storage", () => {
     expect(listNotes()).toHaveLength(0);
   });
 
+  it("[AC-015] deleting a note removes it from the list and from local storage", () => {
+    const keep = createNote();
+    saveNote(keep.id, "keep this one");
+    const gone = createNote();
+    saveNote(gone.id, "delete this one");
+
+    deleteNote(gone.id);
+
+    expect(listNotes().map((n) => n.id)).toEqual([keep.id]);
+    expect(getNote(gone.id)).toBeUndefined();
+    const raw = JSON.parse(localStorage.getItem("notes-app:notes") as string);
+    expect(raw.some((n: { id: string }) => n.id === gone.id)).toBe(false);
+  });
+
+  it("[AC-016] a deleted note does not reappear after the app is reloaded", () => {
+    const note = createNote();
+    saveNote(note.id, "will be deleted");
+    deleteNote(note.id);
+
+    // Simulate reloading the app: read storage from scratch again.
+    expect(listNotes()).toEqual([]);
+    expect(getNote(note.id)).toBeUndefined();
+  });
+
+  it("[AC-016] deleting the last-opened note clears which note should reopen", () => {
+    const note = createNote();
+    setLastOpenedId(note.id);
+
+    deleteNote(note.id);
+
+    expect(getLastOpenedId()).toBeNull();
+  });
+
   it("[AC-023] notes are written only to this browser's local storage, under its own key", () => {
     const note = createNote();
     saveNote(note.id, "only on this device");

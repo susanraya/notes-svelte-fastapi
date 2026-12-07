@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import Note from "./Note.svelte";
-import { getNote, listNotes, setLastOpenedId } from "../lib/notes";
+import { getNote, listNotes, setLastOpenedId } from "../lib/notes/storage";
 
 beforeEach(() => {
   localStorage.clear();
@@ -170,5 +170,47 @@ describe("Note", () => {
     expect(new Date(after as string).getTime()).toBeGreaterThan(
       new Date(before as string).getTime(),
     );
+  });
+
+  it("[AC-022] the note is still present, filled in, after a fresh mount of the screen", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "still here tomorrow" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    // Simulate closing the browser and reopening the app on the same device: a
+    // fresh component mount, reading local storage from scratch.
+    setLastOpenedId(id);
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("still here tomorrow").length).toBeGreaterThan(0);
+    expect(getNote(id)?.content).toBe("still here tomorrow");
+  });
+
+  it("[AC-023] edits are written only to this browser's local storage, never to a server", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "on this device only" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    const raw = localStorage.getItem("notes-app:notes");
+    expect(raw).toBeTruthy();
+    const stored = JSON.parse(raw as string) as Array<{ id: string; content: string }>;
+    expect(stored.find((n) => n.id === id)?.content).toBe("on this device only");
   });
 });

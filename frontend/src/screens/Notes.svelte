@@ -3,7 +3,7 @@
   import { Empty, Select, Switch } from "@/lib/ui";
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
-  import { createNote, deleteNote, listNotes, setLastOpenedId } from "@/lib/notes";
+  import { createNote, deleteNote, listNotes, setLastOpenedId } from "@/lib/notes/storage";
 
   const navigate = useNavigate();
 

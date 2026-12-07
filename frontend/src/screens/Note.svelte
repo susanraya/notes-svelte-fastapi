@@ -10,7 +10,7 @@
     listNotes,
     saveNote,
     setLastOpenedId,
-  } from "@/lib/notes";
+  } from "@/lib/notes/storage";
 
   const navigate = useNavigate();
 

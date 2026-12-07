@@ -2,6 +2,47 @@
 openapi: 3.1.0
 info:
   title: notes svelte fastapi
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /:
+    get:
+      summary: Serve the built Svelte SPA (index.html and referenced static assets).
+        Entry point that lets the browser load the app and
+      description: Serve the built Svelte SPA (index.html and referenced static assets).
+        Entry point that lets the browser load the app and go straight to the notes
+        with no login.
+      operationId: get
+      parameters: []
+      responses:
+        '200':
+          description: text/html (SPA shell) and static assets (JS/CSS)
+  /healthz:
+    get:
+      summary: Liveness check for the static server, used by the hosting platform.
+      description: Liveness check for the static server, used by the hosting platform.
+      operationId: get_healthz
+      parameters: []
+      responses:
+        '200':
+          description: 200 {"status":"ok"}
+components:
+  schemas:
+    note:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - content
+      - created_at
+      - updated_at

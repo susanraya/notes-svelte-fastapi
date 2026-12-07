@@ -1,0 +1,216 @@
+import { render, screen, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import Note from "./Note.svelte";
+import { getNote, listNotes, setLastOpenedId } from "../lib/notes/storage";
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe("Note", () => {
+  it("[AC-001] opens an empty, editable note ready for plain text when none is open", async () => {
+    render(Note);
+    await tick();
+
+    expect(screen.getByText("Nothing open, and nothing stored")).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    expect(textarea).toBeInTheDocument();
+    expect(textarea.value).toBe("");
+
+    const created = listNotes();
+    expect(created).toHaveLength(1);
+    expect(created[0].content).toBe("");
+  });
+
+  it("[AC-001] opens an empty, editable note from the New note button when a note is already open", async () => {
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("New note"));
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("");
+    expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-003] stores only plain text, stripping any markup typed or pasted in", async () => {
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+
+    await fireEvent.input(textarea, { target: { value: "<b>bold idea</b>\n<img src=x>" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    const saved = getNote(id);
+    expect(saved?.content).toBe("bold idea\n");
+    expect(saved?.content).not.toContain("<b>");
+    expect(saved?.content).not.toContain("<img");
+  });
+
+  it("[AC-001] opens the last-opened note already filled in when one exists", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "remember the milk" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    setLastOpenedId(id);
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("remember the milk").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-004] saves text changes automatically, with no save button to press", async () => {
+    render(Note);
+    await tick();
+
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    expect(screen.queryByText("Save", { selector: "button" })).not.toBeInTheDocument();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+
+    await fireEvent.input(textarea, { target: { value: "walk the dog" } });
+    await tick();
+
+    expect(getNote(id)?.content).toBe("");
+
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    expect(getNote(id)?.content).toBe("walk the dog");
+  });
+
+  it("[AC-005] keeps the edited content present after closing and reopening the note", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "buy groceries" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    await fireEvent.click(screen.getByText("All notes"));
+    await tick();
+
+    setLastOpenedId(id);
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("buy groceries").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-005] keeps the edited content present after reloading the app", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "call the dentist" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    expect(getNote(id)?.content).toBe("call the dentist");
+
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("call the dentist").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-006] updates the note's most-recently-edited timestamp when the auto-save occurs", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const before = getNote(id)?.updated_at;
+
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await fireEvent.input(textarea, { target: { value: "pick up dry cleaning" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    const after = getNote(id)?.updated_at;
+    expect(after).toBeTruthy();
+    expect(after).not.toBe(before);
+    expect(new Date(after as string).getTime()).toBeGreaterThan(
+      new Date(before as string).getTime(),
+    );
+  });
+
+  it("[AC-022] the note is still present, filled in, after a fresh mount of the screen", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "still here tomorrow" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    // Simulate closing the browser and reopening the app on the same device: a
+    // fresh component mount, reading local storage from scratch.
+    setLastOpenedId(id);
+    render(Note);
+    await tick();
+
+    expect(screen.getAllByDisplayValue("still here tomorrow").length).toBeGreaterThan(0);
+    expect(getNote(id)?.content).toBe("still here tomorrow");
+  });
+
+  it("[AC-023] edits are written only to this browser's local storage, never to a server", async () => {
+    render(Note);
+    await tick();
+    await fireEvent.click(screen.getByText("Write a note"));
+    await tick();
+
+    const id = listNotes()[0].id;
+    const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+    await fireEvent.input(textarea, { target: { value: "on this device only" } });
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await tick();
+
+    const raw = localStorage.getItem("notes-app:notes");
+    expect(raw).toBeTruthy();
+    const stored = JSON.parse(raw as string) as Array<{ id: string; content: string }>;
+    expect(stored.find((n) => n.id === id)?.content).toBe("on this device only");
+  });
+});

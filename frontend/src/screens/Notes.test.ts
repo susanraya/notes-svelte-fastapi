@@ -149,6 +149,91 @@ describe("Notes", () => {
     expect(screen.queryByRole("link", { name: pattern })).not.toBeInTheDocument();
   });
 
+  it("[AC-007] renders all notes as a single flat list with no folders, tags or categories", async () => {
+    render(Notes);
+    await tick();
+    await fireEvent.click(screen.getByText("+ New note"));
+    await tick();
+
+    const id = getLastOpenedId() as string;
+    saveNote(id, "A note with no grouping around it");
+
+    const { container } = render(Notes);
+    await tick();
+
+    expect(screen.getByText("A note with no grouping around it")).toBeInTheDocument();
+    expect(container.querySelectorAll('[role="navigation"]')).toHaveLength(0);
+    expect(screen.queryByText(/\bfolder(s)?\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\btag(s)?\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bcategor(y|ies)\b/i)).not.toBeInTheDocument();
+  });
+
+  it("[AC-008] orders notes with the most recently edited note first", async () => {
+    render(Notes);
+    await tick();
+
+    await fireEvent.click(screen.getByText("+ New note"));
+    await tick();
+    const olderId = getLastOpenedId() as string;
+    saveNote(olderId, "Edited earlier");
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await fireEvent.click(screen.getByText("+ New note"));
+    await tick();
+    const newerId = getLastOpenedId() as string;
+    saveNote(newerId, "Edited later");
+
+    const { container } = render(Notes);
+    await tick();
+
+    const titles = Array.from(container.querySelectorAll("tbody tr td:nth-child(3) button")).map(
+      (el) => el.textContent?.trim(),
+    );
+
+    expect(titles.indexOf("Edited later")).toBeLessThan(titles.indexOf("Edited earlier"));
+  });
+
+  it("[AC-009] moves a note to the top of the list once its edit is auto-saved", async () => {
+    render(Notes);
+    await tick();
+
+    await fireEvent.click(screen.getByText("+ New note"));
+    await tick();
+    const firstId = getLastOpenedId() as string;
+    saveNote(firstId, "First note saved");
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await fireEvent.click(screen.getByText("+ New note"));
+    await tick();
+    const secondId = getLastOpenedId() as string;
+    saveNote(secondId, "Second note saved");
+
+    // Simulate the autosave of the first note happening on the Note screen, then
+    // returning to a freshly reopened Notes screen.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    saveNote(firstId, "First note auto-saved just now");
+
+    const { container } = render(Notes);
+    await tick();
+
+    const titles = Array.from(container.querySelectorAll("tbody tr td:nth-child(3) button")).map(
+      (el) => el.textContent?.trim(),
+    );
+
+    expect(titles[0]).toBe("First note auto-saved just now");
+  });
+
+  it("[AC-010] shows an empty state indicating there are no notes yet", async () => {
+    render(Notes);
+    await tick();
+
+    expect(
+      screen.getByText(
+        "No notes on this device yet. Press New note and start typing, it saves itself.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("[AC-031] still renders no payment, billing, subscription or paywall UI once a note exists", async () => {
     render(Notes);
     await tick();

@@ -96,4 +96,38 @@ describe("notes storage", () => {
   it("[AC-023] strips markup so stored text never carries remote content such as embeds", () => {
     expect(toPlainText("<b>bold</b> <img src=x>")).toBe("bold ");
   });
+
+  it("[AC-008] lists several notes with the most recently edited note first", async () => {
+    const first = createNote();
+    saveNote(first.id, "edited earlier");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = createNote();
+    saveNote(second.id, "edited later");
+
+    const notes = listNotes();
+
+    expect(notes[0].id).toBe(second.id);
+    expect(notes[1].id).toBe(first.id);
+  });
+
+  it("[AC-009] moves a note to the top once it is auto-saved again", async () => {
+    const first = createNote();
+    saveNote(first.id, "first save");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = createNote();
+    saveNote(second.id, "second save");
+
+    expect(listNotes()[0].id).toBe(second.id);
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    saveNote(first.id, "first note, auto-saved again");
+
+    const notes = listNotes();
+    expect(notes[0].id).toBe(first.id);
+    expect(notes[0].content).toBe("first note, auto-saved again");
+  });
+
+  it("[AC-010] has an empty list of notes when none were ever created", () => {
+    expect(listNotes()).toEqual([]);
+  });
 });

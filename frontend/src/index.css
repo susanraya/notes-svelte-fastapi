@@ -16,9 +16,16 @@
   --brand-bg: #ffffff;
 }
 
+html {
+  /* Lets the layout reflow at mobile widths instead of scrolling the whole page sideways;
+     anything genuinely wider (the notes table) scrolls inside its own container. */
+  overflow-x: hidden;
+}
+
 body {
   background: var(--brand-background);
   color: var(--brand-fg);
   font-family: var(--brand-font-body);
   -webkit-font-smoothing: antialiased;
+  min-width: 320px;
 }

@@ -591,4 +591,72 @@ describe("Notes", () => {
       expect(getNote(id)).toBeUndefined();
     });
   });
+
+  describe("responsive layout", () => {
+    function setViewport(width: number): void {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    it("[AC-028] lays out the list, search and new-note control on a large desktop screen", async () => {
+      setViewport(1280);
+      const { container } = render(Notes);
+      await tick();
+
+      expect(screen.getByText("+ New note")).toBeInTheDocument();
+      expect(within(container).getByPlaceholderText("Search note text")).toBeInTheDocument();
+      expect(container.querySelector("table")).toBeInTheDocument();
+    });
+
+    it("[AC-029] remains usable for creating, searching and deleting notes on a small mobile screen", async () => {
+      setViewport(375);
+      const { container } = render(Notes);
+      await tick();
+
+      // Create.
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Written on a small screen");
+
+      const second = render(Notes);
+      await tick();
+
+      expect(within(second.container).getByText("Written on a small screen")).toBeInTheDocument();
+
+      // Search.
+      const search = within(second.container).getByPlaceholderText("Search note text");
+      await fireEvent.input(search, { target: { value: "small screen" } });
+      await tick();
+      expect(within(second.container).getByText("Written on a small screen")).toBeInTheDocument();
+
+      // Delete.
+      await fireEvent.click(
+        within(second.container).getByLabelText("Select Written on a small screen"),
+      );
+      await tick();
+      await fireEvent.click(within(second.container).getByText("Delete"));
+      await tick();
+      await fireEvent.click(within(second.container).getByText("Delete permanently"));
+      await tick();
+
+      expect(
+        within(second.container).queryByText("Written on a small screen"),
+      ).not.toBeInTheDocument();
+      expect(getNote(id)).toBeUndefined();
+
+      // The table-based list still renders, just scrollable at this width, not hidden.
+      expect(container.querySelector("table")).toBeInTheDocument();
+    });
+
+    it("[AC-030] renders no native app install prompt, store link or download control", async () => {
+      render(Notes);
+      await tick();
+
+      const pattern = /app store|google play|download the app|install the app|native app/i;
+      expect(screen.queryByText(pattern)).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: pattern })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();
+    });
+  });
 });

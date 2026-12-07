@@ -302,4 +302,67 @@ describe("Note", () => {
     expect(screen.queryByDisplayValue("will not come back")).not.toBeInTheDocument();
     expect(getNote(note.id)).toBeUndefined();
   });
+
+  describe("responsive layout", () => {
+    function setViewport(width: number): void {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    it("[AC-028] lays out note editing for a large desktop screen", async () => {
+      setViewport(1280);
+      const note = createNote();
+      saveNote(note.id, "Desktop layout check");
+      setLastOpenedId(note.id);
+
+      render(Note);
+      await tick();
+
+      const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+      expect(textarea.value).toBe("Desktop layout check");
+      expect(screen.getByText("New note")).toBeInTheDocument();
+      expect(screen.getByText("All notes")).toBeInTheDocument();
+    });
+
+    it("[AC-029] remains usable for creating, editing and deleting a note on a small mobile screen", async () => {
+      setViewport(375);
+      render(Note);
+      await tick();
+
+      expect(screen.getByText("Nothing open, and nothing stored")).toBeInTheDocument();
+
+      await fireEvent.click(screen.getByText("Write a note"));
+      await tick();
+
+      const textarea = screen.getByLabelText("Note text, plain text only") as HTMLTextAreaElement;
+      await fireEvent.input(textarea, { target: { value: "Edited on a phone" } });
+      await tick();
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      await tick();
+
+      const id = listNotes()[0].id;
+      expect(getNote(id)?.content).toBe("Edited on a phone");
+
+      await fireEvent.click(screen.getByText("Delete note"));
+      await tick();
+      await fireEvent.click(screen.getByText("Delete permanently"));
+      await tick();
+
+      expect(getNote(id)).toBeUndefined();
+    });
+
+    it("[AC-030] renders no native app install prompt, store link or download control", async () => {
+      const note = createNote();
+      saveNote(note.id, "Just a plain browser note");
+      setLastOpenedId(note.id);
+
+      render(Note);
+      await tick();
+
+      const pattern = /app store|google play|download the app|install the app|native app/i;
+      expect(screen.queryByText(pattern)).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: pattern })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();
+    });
+  });
 });

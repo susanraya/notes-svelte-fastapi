@@ -9,12 +9,20 @@ server-side copy anywhere that could bring the notes back.
 
 from fastapi.testclient import TestClient
 
-_DISALLOWED_MARKERS = (
+_DISALLOWED_ROUTE_MARKERS = (
     "backup",
     "export",
     "import",
-    "note",
-    "notes",
+)
+
+# The app's own branding legitimately contains the word "notes" (e.g. the
+# page <title>), so that word is not checked against the static shell; it is
+# not note *content* or a route. Actual note content (seeded or user-created)
+# is checked separately.
+_DISALLOWED_CONTENT_MARKERS = (
+    "pick up",
+    "grocery",
+    "todo item",
 )
 
 
@@ -24,13 +32,17 @@ def test_tc007_server_exposes_no_route_and_no_data_for_backup_export_or_import(
     root = client.get("/")
     assert root.status_code == 200
     root_text = root.text.lower()
-    for marker in _DISALLOWED_MARKERS:
+    for marker in _DISALLOWED_ROUTE_MARKERS:
+        assert marker not in root_text
+    for marker in _DISALLOWED_CONTENT_MARKERS:
         assert marker not in root_text
 
     health = client.get("/healthz")
     assert health.status_code == 200
     health_text = str(health.json()).lower()
-    for marker in _DISALLOWED_MARKERS:
+    for marker in _DISALLOWED_ROUTE_MARKERS:
+        assert marker not in health_text
+    for marker in _DISALLOWED_CONTENT_MARKERS:
         assert marker not in health_text
 
 

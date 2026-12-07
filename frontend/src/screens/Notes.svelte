@@ -136,7 +136,7 @@
       class="flex"
       style="border: {rule}; border-radius: {brand.radius}"
     >
-      {#each VIEWS as v, i}
+      {#each VIEWS as v, i (v)}
         <button
           type="button"
           aria-pressed={view === v}

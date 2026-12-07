@@ -289,7 +289,7 @@
           </h1>
 
           <dl class="mt-5 grid grid-cols-2 sm:grid-cols-4" style="border:2px solid {ink}">
-            {#each meta as cell}
+            {#each meta as cell (cell.label)}
               <div class={"px-3 py-2 " + cell.cls} style="border-color:{ink}">
                 <dt
                   class="text-[10px] font-semibold uppercase tracking-[0.14em]"

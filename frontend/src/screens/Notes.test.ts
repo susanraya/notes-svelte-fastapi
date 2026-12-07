@@ -1,9 +1,10 @@
-import { render, screen, fireEvent } from "@testing-library/svelte";
+import { render, screen, fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import Notes from "./Notes.svelte";
 import { getLastOpenedId, getNote, listNotes, saveNote } from "../lib/notes/storage";
+import { previewOf, titleOf } from "../lib/notes";
 
 beforeEach(() => {
   localStorage.clear();
@@ -251,5 +252,95 @@ describe("Notes", () => {
     expect(screen.queryByText(pattern)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: pattern })).not.toBeInTheDocument();
+  });
+
+  describe("title and preview derivation", () => {
+    it("[AC-011] derives the title from the first line of the note's text", () => {
+      expect(titleOf("Groceries for the week\nMilk\nEggs")).toBe("Groceries for the week");
+    });
+
+    it("[AC-011] uses the whole content as the title when there is only one line", () => {
+      expect(titleOf("Single line note")).toBe("Single line note");
+    });
+
+    it("[AC-012] derives a preview from the text beyond the first line", () => {
+      expect(previewOf("Groceries for the week\nMilk\nEggs")).toBe("Milk Eggs");
+    });
+
+    it("[AC-012] the preview is empty when there is no content beyond the first line", () => {
+      expect(previewOf("Only one line here")).toBe("");
+    });
+
+    it("[AC-013] falls back to an untitled placeholder for an empty note", () => {
+      expect(titleOf("")).toBe("Untitled note");
+    });
+
+    it("[AC-013] falls back to an untitled placeholder when the first line is blank", () => {
+      expect(titleOf("   \nSome text on the second line")).toBe("Untitled note");
+    });
+
+    it("[AC-013] does not crash when deriving a preview for an empty note", () => {
+      expect(() => previewOf("")).not.toThrow();
+      expect(previewOf("")).toBe("");
+    });
+  });
+
+  describe("title and preview shown in the notes list", () => {
+    it("[AC-011] shows the derived title for a note whose first line is text", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Weekly report\nFinish the slides\nSend to the team");
+
+      const { container } = render(Notes);
+      await tick();
+
+      expect(within(container).getByRole("button", { name: "Weekly report" })).toBeInTheDocument();
+    });
+
+    it("[AC-012] shows a preview derived from the text beyond the first line", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Weekly report\nFinish the slides\nSend to the team");
+
+      render(Notes);
+      await tick();
+
+      expect(screen.getByText("Finish the slides Send to the team")).toBeInTheDocument();
+    });
+
+    it("[AC-013] shows an untitled placeholder instead of a blank entry for a blank first line", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const id = getLastOpenedId() as string;
+      saveNote(id, "   \nsome text below a blank first line");
+
+      const { container } = render(Notes);
+      await tick();
+
+      expect(within(container).getByRole("button", { name: "Untitled note" })).toBeInTheDocument();
+    });
+
+    it("[AC-013] shows an untitled placeholder for a newly created, still-empty note", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+
+      const { container } = render(Notes);
+      await tick();
+
+      expect(within(container).getByRole("button", { name: "Untitled note" })).toBeInTheDocument();
+    });
   });
 });

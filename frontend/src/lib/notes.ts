@@ -112,3 +112,21 @@ export function setLastOpenedId(id: string | null): void {
   if (id) localStorage.setItem(LAST_OPENED_KEY, id);
   else localStorage.removeItem(LAST_OPENED_KEY);
 }
+
+/**
+ * Derives a note's title from its first line (AC-011), falling back to a sensible
+ * placeholder when the note is empty or its first line is blank (AC-013).
+ */
+export function titleOf(content: string): string {
+  const firstLine = (content.split("\n")[0] ?? "").trim();
+  return firstLine ? firstLine.slice(0, 80) : "Untitled note";
+}
+
+/**
+ * Derives a preview from the note's text beyond its first line, shown alongside the
+ * title (AC-012). Empty when there is no content beyond the first line.
+ */
+export function previewOf(content: string): string {
+  const rest = content.split("\n").slice(1).join(" ").trim();
+  return rest.slice(0, 140);
+}

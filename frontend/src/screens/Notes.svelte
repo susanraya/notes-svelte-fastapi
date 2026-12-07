@@ -4,6 +4,7 @@
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
   import { createNote, deleteNote, listNotes, setLastOpenedId } from "@/lib/notes/storage";
+  import { previewOf, titleOf } from "@/lib/notes";
 
   const navigate = useNavigate();
 
@@ -40,16 +41,6 @@
   const rule = `2px solid ${brand.primaryColor}`;
   const hair = `1px solid ${mix(brand.primaryColor, 16)}`;
 
-  const lines = (content) =>
-    content
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-  const titleOf = (content) =>
-    lines(content)[0] ? lines(content)[0].slice(0, 46) : "Untitled note";
-  const previewOf = (content) =>
-    lines(content).slice(1).join(" ").slice(0, 64) ||
-    (lines(content)[0] ? "First line only" : "No text yet");
   const wordsOf = (content) => (content.trim() ? content.trim().split(/\s+/).length : 0);
   const day = (iso) => `${iso.slice(8, 10)} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
   const stamp = (iso) => `${day(iso)} ${iso.slice(11, 16)}`;

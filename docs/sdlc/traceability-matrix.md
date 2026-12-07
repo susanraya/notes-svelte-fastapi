@@ -9,16 +9,16 @@ Built from recorded links, not written by a model: requirement key → plan item
 <!-- sdlc:auto:start matrix -->
 | Requirement | Epic | Title | Plan items | Sprint | Design | Code | Commits | Ticket | Test step | Tests | Result | AC tests | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| US-001 | EPIC-001 | Create a plain-text note | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-002 | EPIC-001 | Edit a note with automatic saving | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-003 | EPIC-002 | View all notes in a single flat list | — | — | — | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
-| US-004 | EPIC-002 | Derive note title and preview from the first line | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-005 | EPIC-002 | Open a note from the list | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
-| US-006 | EPIC-003 | Delete a note | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-007 | EPIC-004 | Type-to-filter search across note text | — | — | — | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
-| US-008 | EPIC-005 | Persist notes locally in the browser | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-009 | EPIC-005 | Accept that cleared storage loses notes | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-010 | EPIC-006 | Open the app with no login | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-011 | EPIC-006 | Use the app responsively on desktop and mobile browsers | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-012 | EPIC-006 | Use the app for free | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-001 | EPIC-001 | Create a plain-text note | US-001 | 1 | local_store, note, web_app | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-002 | EPIC-001 | Edit a note with automatic saving | US-002 | 1 | local_store, note, web_app | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-003 | EPIC-002 | View all notes in a single flat list | US-003 | 2 | local_store, note, web_app | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
+| US-004 | EPIC-002 | Derive note title and preview from the first line | US-004 | 2 | note, web_app | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-005 | EPIC-002 | Open a note from the list | US-005 | 2 | note, web_app | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-006 | EPIC-003 | Delete a note | US-006 | 2 | local_store, note, web_app | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-007 | EPIC-004 | Type-to-filter search across note text | US-007 | 2 | note, web_app | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
+| US-008 | EPIC-005 | Persist notes locally in the browser | US-008 | 1 | local_store, note, web_app | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-009 | EPIC-005 | Accept that cleared storage loses notes | US-009 | 1 | local_store, note, web_app | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-010 | EPIC-006 | Open the app with no login | US-010 | 1 | GET /, GET /healthz, static_server, web_app | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-011 | EPIC-006 | Use the app responsively on desktop and mobile browsers | US-011 | 2 | web_app | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-012 | EPIC-006 | Use the app for free | US-012 | 1 | web_app | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
 <!-- sdlc:auto:end matrix -->

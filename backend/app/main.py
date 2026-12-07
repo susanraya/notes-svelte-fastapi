@@ -13,13 +13,18 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect
 
 from app import auth
 from app.database import DATABASE_URL, engine
+from app.routers import api
 from app.seed import seed_from_env
 
 _ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
+# backend/app/main.py -> backend/app -> backend -> repository root
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_DIST_ASSETS = _REPO_ROOT / "frontend" / "dist" / "assets"
 
 
 def prepare_database() -> None:
@@ -82,6 +87,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router)
+app.include_router(api.router)
+
+# The built SPA's hashed JS/CSS files (Vite's `dist/assets/`), referenced by the
+# index.html that GET / serves. Mounted only once the frontend has actually been
+# built, so importing this module in a checkout without a build (local dev before
+# `npm run build`, or this service's own tests) never fails.
+if _DIST_ASSETS.is_dir():
+    app.mount("/assets", StaticFiles(directory=_DIST_ASSETS), name="assets")
 
 
 @app.get("/health")

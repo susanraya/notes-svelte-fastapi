@@ -69,6 +69,48 @@
         ]
       }
     },
+    "/": {
+      "get": {
+        "tags": ["API"],
+        "summary": "Get Root",
+        "description": "Serve the built Svelte SPA (index.html and referenced static assets). Entry point that\nlets the browser load the app and go straight to the notes with no login, registration,\nor password prompt, and with no authentication of any kind (AC-026, AC-027).",
+        "operationId": "get_root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": ["API"],
+        "summary": "Get Healthz",
+        "description": "Liveness check for the static server, used by the hosting platform. Open to anyone,\nlike every route here: this app has no authentication of any kind.",
+        "operationId": "get_healthz_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Get Healthz Healthz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",

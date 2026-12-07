@@ -137,4 +137,34 @@ describe("Notes", () => {
     expect(localStorage.getItem("notes-app:last-opened-id")).toBeNull();
     expect(listNotes()).toEqual([]);
   });
+
+  it("[AC-031] renders no payment, billing, subscription or paywall UI, empty or not", async () => {
+    render(Notes);
+    await tick();
+
+    const pattern =
+      /pay(ment|wall)?|billing|subscri(be|ption)|upgrade|checkout|price|pricing|plan|trial|credit\s*card/i;
+    expect(screen.queryByText(pattern)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: pattern })).not.toBeInTheDocument();
+  });
+
+  it("[AC-031] still renders no payment, billing, subscription or paywall UI once a note exists", async () => {
+    render(Notes);
+    await tick();
+    await fireEvent.click(screen.getByText("+ New note"));
+    await tick();
+
+    const id = getLastOpenedId() as string;
+    saveNote(id, "Some free content");
+
+    render(Notes);
+    await tick();
+
+    const pattern =
+      /pay(ment|wall)?|billing|subscri(be|ption)|upgrade|checkout|price|pricing|plan|trial|credit\s*card/i;
+    expect(screen.queryByText(pattern)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: pattern })).not.toBeInTheDocument();
+  });
 });

@@ -398,6 +398,110 @@ describe("Notes", () => {
     });
   });
 
+  describe("type-to-filter search", () => {
+    it("[AC-018] filters the list as the user types to show only matching notes", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const firstId = getLastOpenedId() as string;
+      saveNote(firstId, "Buy stamps for the postcards");
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const secondId = getLastOpenedId() as string;
+      saveNote(secondId, "Plan the weekend trip");
+
+      const { container } = render(Notes);
+      await tick();
+
+      const search = within(container).getByPlaceholderText("Search note text");
+      await fireEvent.input(search, { target: { value: "stamps" } });
+      await tick();
+
+      expect(within(container).getByText("Buy stamps for the postcards")).toBeInTheDocument();
+      expect(within(container).queryByText("Plan the weekend trip")).not.toBeInTheDocument();
+    });
+
+    it("[AC-019] matches regardless of the letter case typed", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Buy Stamps For The Postcards");
+
+      const { container } = render(Notes);
+      await tick();
+
+      const search = within(container).getByPlaceholderText("Search note text");
+      await fireEvent.input(search, { target: { value: "STAMPS" } });
+      await tick();
+
+      expect(within(container).getByText("Buy Stamps For The Postcards")).toBeInTheDocument();
+    });
+
+    it("[AC-020] shows an empty result state indicating no notes match", async () => {
+      render(Notes);
+      await tick();
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const id = getLastOpenedId() as string;
+      saveNote(id, "Buy stamps for the postcards");
+
+      const { container } = render(Notes);
+      await tick();
+
+      const search = within(container).getByPlaceholderText("Search note text");
+      await fireEvent.input(search, { target: { value: "nothing matches this" } });
+      await tick();
+
+      expect(
+        within(container).getByText(
+          'Nothing matches "nothing matches this". Clear the search to see all 1 notes.',
+        ),
+      ).toBeInTheDocument();
+      expect(within(container).queryByText("Buy stamps for the postcards")).not.toBeInTheDocument();
+    });
+
+    it("[AC-021] clearing the search field shows the full list again, most recently edited first", async () => {
+      render(Notes);
+      await tick();
+
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const olderId = getLastOpenedId() as string;
+      saveNote(olderId, "Edited earlier");
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await fireEvent.click(screen.getByText("+ New note"));
+      await tick();
+      const newerId = getLastOpenedId() as string;
+      saveNote(newerId, "Edited later");
+
+      const { container } = render(Notes);
+      await tick();
+
+      const search = within(container).getByPlaceholderText("Search note text");
+      await fireEvent.input(search, { target: { value: "Edited later" } });
+      await tick();
+
+      expect(within(container).queryByText("Edited earlier")).not.toBeInTheDocument();
+
+      await fireEvent.input(search, { target: { value: "" } });
+      await tick();
+
+      expect(within(container).getByText("Edited earlier")).toBeInTheDocument();
+      expect(within(container).getByText("Edited later")).toBeInTheDocument();
+
+      const titles = Array.from(container.querySelectorAll("tbody tr td:nth-child(3) button")).map(
+        (el) => el.textContent?.trim(),
+      );
+      expect(titles.indexOf("Edited later")).toBeLessThan(titles.indexOf("Edited earlier"));
+    });
+  });
+
   describe("deleting a note", () => {
     it("[AC-017] asks for confirmation before deleting, and does not remove the note until confirmed", async () => {
       render(Notes);
